@@ -1,0 +1,2625 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <title>大字價錢牌 — 弱視友善閱讀器原型</title>
+  <style>
+    /* High-contrast themes */
+    :root,
+    [data-theme="black-yellow"] {
+      --bg: #000000;
+      --surface: #121212;
+      --surface-alt: #1f1f1f;
+      --text: #ffe600;
+      --text-muted: #fff380;
+      --accent: #ffe600;
+      --accent-text: #000000;
+      --border: #ffe600;
+      --border-soft: #665c00;
+      --badge-bg: #ffe600;
+      --badge-text: #000000;
+      --danger-bg: #332200;
+      --ok: #5cff7a;
+      --shadow: none;
+    }
+
+    [data-theme="white-black"] {
+      --bg: #ffffff;
+      --surface: #f3f4f6;
+      --surface-alt: #e5e7eb;
+      --text: #000000;
+      --text-muted: #1f2937;
+      --accent: #000000;
+      --accent-text: #ffffff;
+      --border: #000000;
+      --border-soft: #4b5563;
+      --badge-bg: #000000;
+      --badge-text: #ffffff;
+      --danger-bg: #fef3c7;
+      --ok: #047857;
+      --shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    [data-theme="navy-white"] {
+      --bg: #06142e;
+      --surface: #0c224a;
+      --surface-alt: #143269;
+      --text: #ffffff;
+      --text-muted: #cfe3ff;
+      --accent: #7dd3fc;
+      --accent-text: #06142e;
+      --border: #7dd3fc;
+      --border-soft: #3b6ea5;
+      --badge-bg: #7dd3fc;
+      --badge-text: #06142e;
+      --danger-bg: #172554;
+      --ok: #6ee7b7;
+      --shadow: none;
+    }
+
+    [data-theme="yellow-black"] {
+      --bg: #ffe600;
+      --surface: #ffd400;
+      --surface-alt: #ffea3b;
+      --text: #000000;
+      --text-muted: #1a1600;
+      --accent: #000000;
+      --accent-text: #ffe600;
+      --border: #000000;
+      --border-soft: #5c4b00;
+      --badge-bg: #000000;
+      --badge-text: #ffe600;
+      --danger-bg: #fff27a;
+      --ok: #004d1a;
+      --shadow: none;
+    }
+
+    /* Font scale tokens */
+    :root {
+      --price-size: clamp(3.6rem, 15vw, 7rem);
+      --unit-size: clamp(1.4rem, 4.2vw, 2.2rem);
+      --label-size: clamp(1.15rem, 3vw, 1.5rem);
+      --promo-size: clamp(1.2rem, 3.2vw, 1.7rem);
+    }
+    [data-size="large"] {
+      --price-size: clamp(2.8rem, 11vw, 5.2rem);
+      --unit-size: clamp(1.2rem, 3.4vw, 1.75rem);
+      --label-size: clamp(1.05rem, 2.5vw, 1.3rem);
+      --promo-size: clamp(1.05rem, 2.6vw, 1.4rem);
+    }
+    [data-size="xlarge"] {
+      --price-size: clamp(3.6rem, 15vw, 7rem);
+      --unit-size: clamp(1.4rem, 4.2vw, 2.2rem);
+      --label-size: clamp(1.15rem, 3vw, 1.5rem);
+      --promo-size: clamp(1.2rem, 3.2vw, 1.7rem);
+    }
+    [data-size="xxlarge"] {
+      --price-size: clamp(4.5rem, 19vw, 9.2rem);
+      --unit-size: clamp(1.65rem, 5vw, 2.75rem);
+      --label-size: clamp(1.3rem, 3.5vw, 1.8rem);
+      --promo-size: clamp(1.35rem, 3.8vw, 2rem);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 14px 14px 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border-soft);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: clamp(1.2rem, 4vw, 1.5rem);
+      letter-spacing: 0.02em;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .topbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .topbar-btn:focus-visible,
+    button:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 4px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Hero display */
+    .hero-card {
+      background: var(--surface);
+      border: 4px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 18px 22px;
+      box-shadow: var(--shadow);
+      position: relative;
+      transition: transform 0.12s ease;
+    }
+
+    .hero-card.lock-flash {
+      animation: pulseLock 0.45s ease;
+    }
+
+    @keyframes pulseLock {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.015); }
+      100% { transform: scale(1); }
+    }
+
+    .hero-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+
+    .item-name {
+      font-size: var(--label-size);
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin: 8px 0 6px;
+      line-height: 1.05;
+    }
+
+    .price-main {
+      font-size: var(--price-size);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      word-break: break-word;
+    }
+
+    .price-unit {
+      font-size: var(--unit-size);
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .promo-callout {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 2.5px dashed var(--border);
+      background: var(--danger-bg);
+      font-size: var(--promo-size);
+      font-weight: 800;
+    }
+
+    .safety-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 3px solid #ff5252;
+      background: #3b0d0d;
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+
+    .safety-banner[hidden] {
+      display: none;
+    }
+
+    .candidate-row {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .candidate-row[hidden] {
+      display: none;
+    }
+
+    .cand-btn {
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .ocr-preview-wrap {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 2px dashed var(--border-soft);
+      background: var(--bg);
+      text-align: center;
+    }
+
+    .ocr-preview-wrap[hidden] {
+      display: none;
+    }
+
+    .ocr-preview-wrap canvas {
+      max-width: 100%;
+      max-height: 120px;
+      border-radius: 6px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .api-key-box {
+      padding: 12px;
+      border-radius: 14px;
+      border: 2.5px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .api-key-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .api-input {
+      flex: 1;
+      min-width: 180px;
+      min-height: 48px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-family: inherit;
+    }
+
+    .api-mini-btn {
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .api-mini-btn.accent {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .ocr-preview-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .spoken-preview {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 2px solid var(--border-soft);
+      font-size: 1rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .spoken-preview strong {
+      color: var(--text);
+    }
+
+    /* Primary action row */
+    .primary-actions {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .primary-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-primary {
+      min-height: 68px;
+      border-radius: 16px;
+      border: 3px solid var(--border);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 1.25rem;
+      font-weight: 900;
+      padding: 12px 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      min-height: 68px;
+      border-radius: 16px;
+      border: 3px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 1.15rem;
+      font-weight: 900;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:active,
+    .btn-secondary:active,
+    .tab-btn:active,
+    .sample-card:active,
+    .chip-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tab-btn {
+      min-height: 54px;
+      border-radius: 14px;
+      border: 2.5px solid var(--border-soft);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: clamp(0.92rem, 2.8vw, 1.05rem);
+      font-weight: 800;
+      padding: 8px 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      border-color: var(--border);
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 3px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .panel[hidden] {
+      display: none;
+    }
+
+    .panel-title {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Sample cards grid */
+    .sample-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .sample-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sample-card {
+      text-align: left;
+      min-height: 76px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2.5px solid var(--border-soft);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sample-card.active {
+      border: 3.5px solid var(--border);
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+
+    .sample-card-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+
+    .sample-card-raw {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Manual input panel */
+    .input-box {
+      width: 100%;
+      min-height: 112px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 3px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .manual-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .manual-actions button {
+      flex: 1;
+      min-width: 140px;
+      min-height: 54px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      border: 2.5px solid var(--border);
+    }
+
+    .parse-debug {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border-soft);
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    /* Camera panel */
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 360px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000000;
+      border: 3px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .camera-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .camera-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform-origin: center center;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .camera-stage img:active {
+      cursor: grabbing;
+    }
+
+    .camera-guide {
+      position: absolute;
+      inset: 10% 6%;
+      border: 4px dashed var(--accent);
+      border-radius: 16px;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      z-index: 2;
+    }
+
+    .photo-adjust-bar {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 2px solid var(--border-soft);
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .photo-adjust-bar[hidden] {
+      display: none;
+    }
+
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .zoom-row input[type="range"] {
+      flex: 1;
+      height: 36px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .zoom-mini-btn {
+      min-width: 48px;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ocr-lang-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .ocr-lang-select {
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: inherit;
+    }
+
+    .camera-guide span {
+      background: rgba(0, 0, 0, 0.78);
+      color: #ffe600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .camera-placeholder {
+      padding: 20px;
+      text-align: center;
+      color: #ffe600;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .camera-controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .camera-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cam-btn {
+      min-height: 54px;
+      border-radius: 12px;
+      border: 2.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    .cam-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .cam-note {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Settings panel */
+    .settings-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .setting-group-label {
+      font-size: 1rem;
+      font-weight: 900;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .chip-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .chip-row.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width: 560px) {
+      .chip-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .chip-btn {
+      min-height: 52px;
+      border-radius: 12px;
+      border: 2.5px solid var(--border-soft);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 800;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .chip-btn.active {
+      border-color: var(--border);
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .voice-select {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .toggle-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .toggle-btn {
+      min-height: 52px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2.5px solid var(--border-soft);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toggle-btn[aria-pressed="true"] {
+      border-color: var(--border);
+    }
+
+    .toggle-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      background: var(--border-soft);
+      color: var(--text);
+    }
+
+    .toggle-btn[aria-pressed="true"] .toggle-badge {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .tts-hint {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 3px solid var(--bg);
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      z-index: 50;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .shortcuts-note {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .icon-svg {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+</head>
+<body data-theme="black-yellow" data-size="xlarge">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>大字價錢牌</span>
+      </div>
+      <button type="button" class="topbar-btn" id="quickThemeBtn" aria-label="快速切換高對比配色主題">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 3v18"/>
+        </svg>
+        <span id="quickThemeLabel">黑底黃字</span>
+      </button>
+    </header>
+
+    <!-- Main giant price display -->
+    <main>
+      <section class="hero-card" id="heroCard" aria-live="polite" aria-label="辨識結果顯示區">
+        <div class="hero-top-row">
+          <span class="status-pill" id="statusPill">已鎖定價錢</span>
+          <span id="promoBadge" style="font-weight:900; font-size:1rem;">特價</span>
+        </div>
+
+        <div class="item-name" id="itemName">紅富士蘋果</div>
+
+        <div class="price-row">
+          <div class="price-main" id="priceMain">$18.50</div>
+          <div class="price-unit" id="priceUnit">/ 磅</div>
+        </div>
+
+        <div class="promo-callout" id="promoCallout" hidden></div>
+        <div class="safety-banner" id="safetyBanner" hidden></div>
+        <div class="candidate-row" id="candidateRow" hidden></div>
+
+        <div class="spoken-preview">
+          <span>廣東話朗讀：</span>
+          <strong id="spokenText">紅富士蘋果，特價，十八蚊五毫一磅</strong>
+        </div>
+
+        <div class="primary-actions">
+          <button type="button" class="btn-primary" id="speakBtn" aria-label="廣東話朗讀價錢">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <span id="speakBtnLabel">朗讀價錢</span>
+          </button>
+
+          <button type="button" class="btn-secondary" id="scanFeedbackBtn" aria-label="模擬掃描鎖定並震動提示">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+              <line x1="7" y1="12" x2="17" y2="12"/>
+            </svg>
+            <span>模擬鎖定</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Mode tabs -->
+      <nav class="tabs" role="tablist" aria-label="測試模式" style="margin-top:16px;">
+        <button type="button" class="tab-btn" role="tab" id="tab-samples" aria-selected="true" aria-controls="panel-samples">
+          樣本價錢牌
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-manual" aria-selected="false" aria-controls="panel-manual">
+          文字解析
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-camera" aria-selected="false" aria-controls="panel-camera">
+          相機預覽
+        </button>
+      </nav>
+
+      <!-- Samples Panel -->
+      <section class="panel" id="panel-samples" role="tabpanel" aria-labelledby="tab-samples" style="margin-top:12px;">
+        <h2 class="panel-title">
+          <span>點選香港常見價錢牌試用</span>
+        </h2>
+        <div class="sample-grid" id="sampleGrid"></div>
+      </section>
+
+      <!-- Manual Input Panel -->
+      <section class="panel" id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" hidden style="margin-top:12px;">
+        <h2 class="panel-title">
+          <span>輸入或貼上價錢牌文字</span>
+        </h2>
+        <textarea id="manualInput" class="input-box" placeholder="例如：特價 $20 / 2件&#10;或者：買一送一 HK$38 4891234567890" aria-label="價錢牌文字輸入框"></textarea>
+        <div class="manual-actions">
+          <button type="button" id="parseManualBtn" style="background:var(--accent); color:var(--accent-text);">立即解析並顯示</button>
+          <button type="button" id="clearManualBtn" style="background:var(--surface-alt); color:var(--text);">清除</button>
+        </div>
+        <div class="parse-debug" id="parseDebug">
+          提示：支援 <code>$</code>、<code>HK$</code>、<code>特價</code>、<code>買一送一</code>、<code>/磅</code>、<code>/斤</code>、<code>/2件</code>，並會自動忽略長條碼同克數。
+        </div>
+      </section>
+
+      <!-- Camera Panel -->
+      <section class="panel" id="panel-camera" role="tabpanel" aria-labelledby="tab-camera" hidden style="margin-top:12px;">
+        <h2 class="panel-title">
+          <span>手機／電腦鏡頭預覽（取景測試）</span>
+        </h2>
+        <div class="camera-stage" id="cameraStage">
+          <video id="cameraVideo" autoplay playsinline muted hidden></video>
+          <img id="capturedPhoto" alt="已上載的價錢牌相片" hidden />
+          <div class="camera-guide" id="cameraGuide" hidden>
+            <span>將價錢牌放入虛線框</span>
+          </div>
+          <div class="camera-placeholder" id="cameraPlaceholder">
+            按「從相冊揀相」上載舊相，或者按「即時影相」開手機相機；亦可以按「開啟鏡頭」試用取景框。
+          </div>
+        </div>
+        <div class="photo-adjust-bar" id="photoAdjustBar" hidden>
+          <div class="zoom-row">
+            <button type="button" class="zoom-mini-btn" id="zoomOutBtn" aria-label="縮小相片">−</button>
+            <input type="range" id="zoomSlider" min="0.4" max="2.5" step="0.05" value="1" aria-label="縮放相片大小" />
+            <button type="button" class="zoom-mini-btn" id="zoomInBtn" aria-label="放大相片">＋</button>
+            <button type="button" class="zoom-mini-btn" id="resetPhotoBtn" style="padding:0 12px; font-size:0.95rem;" aria-label="重設相片位置">重設</button>
+          </div>
+          <div class="ocr-lang-row">
+            <span id="zoomLabel">縮放：100%（可直接拖曳相片對準黃框）</span>
+            <select id="ocrLangSelect" class="ocr-lang-select" aria-label="OCR辨識語言">
+              <option value="eng">數字與英文（最快）</option>
+              <option value="chi_tra+eng">繁體中文＋數字（較慢）</option>
+            </select>
+          </div>
+        </div>
+        <input type="file" id="cameraFileInput" accept="image/*" capture="environment" hidden />
+        <input type="file" id="albumFileInput" accept="image/*" hidden />
+        <div class="camera-controls">
+          <button type="button" class="cam-btn primary" id="albumPhotoBtn">從相冊揀相</button>
+          <button type="button" class="cam-btn primary" id="takePhotoBtn">即時影相</button>
+          <button type="button" class="cam-btn" id="startCamBtn">開啟鏡頭</button>
+          <button type="button" class="cam-btn" id="torchBtn">補光燈：關</button>
+          <button type="button" class="cam-btn primary" id="geminiOcrBtn" style="grid-column: 1 / -1;">用 AI 辨識價錢牌（Z.AI 智譜國際版）</button>
+          <div id="aiInlineStatus" style="grid-column: 1 / -1; padding:10px 12px; border-radius:12px; border:2px solid var(--border-soft); background:var(--bg); font-size:0.95rem; font-weight:700; word-break:break-word;" hidden></div>
+          <button type="button" class="cam-btn" id="realOcrBtn" style="grid-column: 1 / -1;">辨識黃框內價錢（OCR）</button>
+          <button type="button" class="cam-btn" id="simCaptureBtn" style="grid-column: 1 / -1;">模擬辨識目前畫面</button>
+        </div>
+        <div class="ocr-preview-wrap" id="ocrPreviewWrap" hidden>
+          <div class="ocr-preview-label">OCR 實際讀取嘅裁切範圍（如字唔清或太多雜訊，請拉近放大）</div>
+          <canvas id="ocrPreviewCanvas"></canvas>
+        </div>
+        <div class="cam-note" id="camNote">
+          呢個純前端原型會用瀏覽器鏡頭模擬取景與回饋流程；正式版 App 會在呢一步接入 Apple Vision / Google ML Kit 本地 OCR。
+        </div>
+      </section>
+
+      <!-- Settings Panel -->
+      <section class="panel" aria-label="顯示與語音設定" style="margin-top:16px;">
+        <h2 class="panel-title">
+          <span>高對比顯示與粵語語音設定</span>
+        </h2>
+        <div class="settings-grid">
+          <div class="api-key-box">
+            <span class="setting-group-label" style="margin-bottom:0;">AI 視覺辨識 API 設定（Key 只存本機，唔會上傳 GitHub）</span>
+            <div class="api-key-row" style="align-items:center;">
+              <label for="aiProviderSelect" style="font-size:0.95rem; font-weight:800;">平台：</label>
+              <select id="aiProviderSelect" class="voice-select" style="flex:1; min-height:46px;" aria-label="選擇 AI 平台">
+                <option value="zai">Z.AI 智譜國際版（香港免費推薦・glm-4.6v-flash）</option>
+                <option value="vertex">Google Cloud Vertex AI Express Mode（香港 90 日免費）</option>
+                <option value="gemini">Google AI Studio（非香港地區適用）</option>
+              </select>
+            </div>
+            <div class="api-key-row">
+              <input type="password" id="geminiKeyInput" class="api-input" placeholder="貼上 Z.AI API Key（或所選平台嘅 Key）" autocomplete="off" aria-label="AI API Key" />
+              <button type="button" class="api-mini-btn" id="toggleKeyVisBtn">顯示</button>
+              <button type="button" class="api-mini-btn accent" id="saveKeyBtn">儲存</button>
+              <button type="button" class="api-mini-btn" id="clearKeyBtn">清除</button>
+            </div>
+            <div class="api-key-row" style="align-items:center;">
+              <label for="geminiModelSelect" style="font-size:0.95rem; font-weight:800;">模型：</label>
+              <select id="geminiModelSelect" class="voice-select" style="flex:1; min-height:46px;" aria-label="選擇視覺模型">
+                <option value="glm-4.6v-flash">glm-4.6v-flash（Z.AI 長期免費）</option>
+              </select>
+            </div>
+            <div class="tts-hint" id="apiKeyStatus" style="margin-top:0;">尚未設定 API Key。請貼上 Z.AI 國際版 API Key 並按「儲存」。</div>
+          </div>
+
+          <div>
+            <span class="setting-group-label">配色主題</span>
+            <div class="chip-row" id="themeRow">
+              <button type="button" class="chip-btn active" data-theme-choice="black-yellow">
+                <span class="swatch" style="background:#000000; color:#ffe600;"></span>黑底黃字
+              </button>
+              <button type="button" class="chip-btn" data-theme-choice="white-black">
+                <span class="swatch" style="background:#ffffff; color:#000000;"></span>白底黑字
+              </button>
+              <button type="button" class="chip-btn" data-theme-choice="navy-white">
+                <span class="swatch" style="background:#06142e; color:#7dd3fc;"></span>深藍白字
+              </button>
+              <button type="button" class="chip-btn" data-theme-choice="yellow-black">
+                <span class="swatch" style="background:#ffe600; color:#000000;"></span>黃底黑字
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <span class="setting-group-label">金額字體大小</span>
+            <div class="chip-row three" id="sizeRow">
+              <button type="button" class="chip-btn" data-size-choice="large">大</button>
+              <button type="button" class="chip-btn active" data-size-choice="xlarge">特大</button>
+              <button type="button" class="chip-btn" data-size-choice="xxlarge">超大</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="setting-group-label">廣東話語速</span>
+            <div class="chip-row three" id="rateRow">
+              <button type="button" class="chip-btn" data-rate-choice="0.75">慢速 (0.75x)</button>
+              <button type="button" class="chip-btn active" data-rate-choice="0.95">正常 (0.95x)</button>
+              <button type="button" class="chip-btn" data-rate-choice="1.2">較快 (1.2x)</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="setting-group-label" for="voiceSelect">語音聲線</label>
+            <select id="voiceSelect" class="voice-select" aria-label="選擇語音聲線">
+              <option value="">自動選擇廣東話 (zh-HK)</option>
+            </select>
+            <div class="tts-hint" id="ttsHint">系統會優先尋找香港粵語聲線；如果裝置未安裝，會自動退回其他中文聲線。</div>
+          </div>
+
+          <div class="toggle-row">
+            <button type="button" class="toggle-btn" id="autoSpeakToggle" aria-pressed="true">
+              <span>切換時自動朗讀</span>
+              <span class="toggle-badge" id="autoSpeakBadge">開</span>
+            </button>
+            <button type="button" class="toggle-btn" id="hapticToggle" aria-pressed="true">
+              <span>鎖定提示音＋震動</span>
+              <span class="toggle-badge" id="hapticBadge">開</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="shortcuts-note">
+        電腦快捷鍵：<code>空白鍵</code> 重播朗讀　｜　<code>T</code> 切換配色　｜　<code>S</code> 切換字體大小
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const THEMES = [
+      { id: "black-yellow", label: "黑底黃字" },
+      { id: "white-black", label: "白底黑字" },
+      { id: "navy-white", label: "深藍白字" },
+      { id: "yellow-black", label: "黃底黑字" }
+    ];
+
+    const SIZES = ["large", "xlarge", "xxlarge"];
+
+    const SAMPLES = [
+      {
+        id: "apple",
+        name: "紅富士蘋果",
+        raw: "紅富士蘋果 特價 $18.50 / 磅"
+      },
+      {
+        id: "lemon-tea",
+        name: "維他檸檬茶 6包裝",
+        raw: "維他檸檬茶 6包裝 特價 $20 / 2件"
+      },
+      {
+        id: "choi-sum",
+        name: "本地菜心",
+        raw: "本地菜心 $16 / 斤"
+      },
+      {
+        id: "milk",
+        name: "鮮奶 1公升",
+        raw: "鮮奶 1公升 買一送一 $38"
+      },
+      {
+        id: "wings",
+        name: "急凍雞中翼",
+        raw: "急凍雞中翼 HK$45.90 / 包 原價 $58"
+      },
+      {
+        id: "noisy",
+        name: "條碼混雜測試牌",
+        raw: "有機燕麥奶 4891234567890 500g $24.80 會員積分 20"
+      }
+    ];
+
+    const state = {
+      theme: "black-yellow",
+      size: "xlarge",
+      rate: 0.95,
+      autoSpeak: true,
+      haptic: true,
+      selectedSampleId: SAMPLES[0].id,
+      voiceURI: "",
+      current: null,
+      mediaStream: null,
+      torchOn: false,
+      photoZoom: 1,
+      photoPanX: 0,
+      photoPanY: 0,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      panOriginX: 0,
+      panOriginY: 0,
+      ocrBusy: false,
+      aiProvider: "zai",
+      geminiKey: "",
+      geminiModel: "glm-5.3-flash"
+    };
+
+    // Safely load preferences from localStorage
+    try {
+      const saved = JSON.parse(localStorage.getItem("priceTagReaderPrefs") || "null");
+      if (saved) {
+        if (THEMES.some(t => t.id === saved.theme)) state.theme = saved.theme;
+        if (SIZES.includes(saved.size)) state.size = saved.size;
+        if ([0.75, 0.95, 1.2].includes(Number(saved.rate))) state.rate = Number(saved.rate);
+        if (typeof saved.autoSpeak === "boolean") state.autoSpeak = saved.autoSpeak;
+        if (typeof saved.haptic === "boolean") state.haptic = saved.haptic;
+      }
+      const savedProvider = localStorage.getItem("priceReaderAiProvider");
+      if (["zai", "vertex", "gemini"].includes(savedProvider)) state.aiProvider = savedProvider;
+      state.geminiKey = localStorage.getItem("priceReaderAiKey") || localStorage.getItem("geminiPriceReaderKey") || "";
+      const savedModel = localStorage.getItem("priceReaderAiModel");
+      if (savedModel) state.geminiModel = savedModel;
+    } catch (_) {}
+
+    function savePrefs() {
+      try {
+        localStorage.setItem("priceTagReaderPrefs", JSON.stringify({
+          theme: state.theme,
+          size: state.size,
+          rate: state.rate,
+          autoSpeak: state.autoSpeak,
+          haptic: state.haptic
+        }));
+      } catch (_) {}
+    }
+
+    // Toast feedback
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    // Subtle chime using Web Audio API (no external audio files)
+    let audioCtx = null;
+    function playLockFeedback() {
+      if (!state.haptic) return;
+      if (navigator.vibrate) {
+        try { navigator.vibrate([70, 40, 70]); } catch (_) {}
+      }
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        [880, 1175].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.15);
+        });
+      } catch (_) {}
+    }
+
+    // Convert integer 0-9999 to natural Cantonese words
+    function intToCantonese(num) {
+      const d = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+      const n = Math.floor(Math.abs(num));
+      if (n === 0) return "零";
+      if (n < 10) return d[n];
+      if (n < 20) return "十" + (n % 10 === 0 ? "" : d[n % 10]);
+      if (n < 100) {
+        return d[Math.floor(n / 10)] + "十" + (n % 10 === 0 ? "" : d[n % 10]);
+      }
+      if (n < 1000) {
+        const h = Math.floor(n / 100);
+        const rem = n % 100;
+        if (rem === 0) return d[h] + "百";
+        if (rem < 10) return d[h] + "百零" + d[rem];
+        return d[h] + "百" + (rem < 20 ? "一" + intToCantonese(rem) : intToCantonese(rem));
+      }
+      if (n < 10000) {
+        const th = Math.floor(n / 1000);
+        const rem = n % 1000;
+        if (rem === 0) return d[th] + "千";
+        if (rem < 100) return d[th] + "千零" + intToCantonese(rem);
+        return d[th] + "千" + intToCantonese(rem);
+      }
+      return String(n);
+    }
+
+    function priceToCantonese(amount) {
+      const num = Number(amount);
+      if (!Number.isFinite(num) || num < 0) return "";
+      const fixed = num.toFixed(2);
+      const [intPart, decPart] = fixed.split(".");
+      const dollars = parseInt(intPart, 10);
+      const jiao = parseInt(decPart[0], 10);
+      const fen = parseInt(decPart[1], 10);
+
+      let out = intToCantonese(dollars) + "蚊";
+      if (jiao > 0 && fen === 0) {
+        out += intToCantonese(jiao) + "毫";
+      } else if (jiao > 0 && fen > 0) {
+        out += intToCantonese(jiao) + "毫" + intToCantonese(fen);
+      } else if (jiao === 0 && fen > 0) {
+        out += "零" + intToCantonese(fen) + "仙";
+      }
+      return out;
+    }
+
+    function unitToCantonese(unitText) {
+      if (!unitText) return "";
+      const clean = unitText.replace(/^\/\s*/, "").trim();
+      const singleUnits = {
+        "磅": "一磅",
+        "斤": "一斤",
+        "件": "一件",
+        "包": "一包",
+        "盒": "一盒",
+        "罐": "一罐",
+        "支": "一支",
+        "樽": "一樽",
+        "份": "一份",
+        "個": "一個",
+        "100g": "每百克",
+        "100克": "每百克",
+        "kg": "一公斤"
+      };
+      if (singleUnits[clean]) return singleUnits[clean];
+      return clean
+        .replace(/2件/g, "兩件")
+        .replace(/3件/g, "三件")
+        .replace(/4件/g, "四件")
+        .replace(/2盒/g, "兩盒")
+        .replace(/2包/g, "兩包")
+        .replace(/2罐/g, "兩罐")
+        .replace(/2支/g, "兩支")
+        .replace(/(\d+)g/gi, "每$1克");
+    }
+
+    // Smart HK price tag parser
+    function parsePriceTag(rawText, fallbackName = "") {
+      const text = (rawText || "").replace(/\s+/g, " ").trim();
+      if (!text) {
+        return {
+          ok: false,
+          name: "未有文字",
+          displayPrice: "--",
+          unit: "",
+          promoLabel: "",
+          promoNote: "",
+          spoken: "請先選擇樣本或輸入價錢牌文字",
+          ignored: []
+        };
+      }
+
+      const ignored = [];
+      // Track barcode / long numbers
+      const barcodes = text.match(/\b\d{8,}\b/g) || [];
+      barcodes.forEach(b => ignored.push("長條碼 " + b));
+
+      // Track weights like 500g / 1kg / 250ml
+      const weights = text.match(/\b\d+(?:\.\d+)?\s*(?:g|kg|ml|L|克|毫升)\b/gi) || [];
+      weights.forEach(w => ignored.push("重量/容量 " + w));
+
+      // Track spaced serial codes like "11602 0024 41 025114"
+      const serials = text.match(/\b\d{4,6}\s+\d{3,6}(?:\s+\d{2,6})+\b/g) || [];
+      serials.forEach(s => ignored.push("編碼 " + s));
+
+      // Track member points
+      const points = text.match(/會員積分\s*\d+/g) || [];
+      points.forEach(p => ignored.push(p));
+
+      // Remove original price phrase before picking main active price
+      let working = text;
+      let originalPrice = null;
+      const origMatch = working.match(/原價\s*(?:HK\$|\$)?\s*(\d+(?:\.\d{1,2})?)/i);
+      if (origMatch) {
+        originalPrice = parseFloat(origMatch[1]);
+        ignored.push("原價 $" + originalPrice.toFixed(2));
+        working = working.replace(origMatch[0], " ");
+      }
+
+      // Extract active price (prefer HK$ or $ prefix)
+      let price = null;
+      const currencyMatch = working.match(/(?:HK\$|\$)\s*(\d+(?:\.\d{1,2})?)/i);
+      if (currencyMatch) {
+        price = parseFloat(currencyMatch[1]);
+      } else {
+        const cleaned = working
+          .replace(/\b\d{8,}\b/g, " ")
+          .replace(/\b\d+(?:\.\d+)?\s*(?:g|kg|ml|L|克|毫升)\b/gi, " ")
+          .replace(/會員積分\s*\d+/g, " ");
+        const numMatch = cleaned.match(/\b(\d{1,4}(?:\.\d{1,2})?)\b/);
+        if (numMatch) price = parseFloat(numMatch[1]);
+      }
+
+      if (price === null || !Number.isFinite(price)) {
+        return {
+          ok: false,
+          name: fallbackName || text.slice(0, 20),
+          displayPrice: "?",
+          unit: "",
+          promoLabel: "未搵到金額",
+          promoNote: "請確認文字內包含數字或 $ 符號",
+          spoken: "搵唔到價錢，請再對準少少或者手動輸入",
+          ignored
+        };
+      }
+
+      // Extract unit like / 磅, / 斤, / 2件, / 包, / 100g
+      let unit = "";
+      const unitMatch = working.match(/\/\s*([0-9兩三四五]*\s*(?:磅|斤|件|包|盒|罐|支|樽|份|個|克|g|100g|kg)?)/i);
+      if (unitMatch && unitMatch[1].trim()) {
+        const rawU = unitMatch[1].replace(/\s+/g, "");
+        unit = /^\d+$/.test(rawU) ? "/ " + rawU + "件" : "/ " + rawU;
+      }
+
+      // Detect promos
+      const isSpecial = /特價|優惠|減價|推廣/.test(text);
+      const isBogo = /買一送一/.test(text);
+      let promoLabel = "";
+      let promoNote = "";
+      let avgTextForSpeech = "";
+
+      if (isBogo) {
+        promoLabel = "買一送一";
+        const each = price / 2;
+        promoNote = `平均每件 $${each.toFixed(2)}`;
+        avgTextForSpeech = `，買一送一，平均每件${priceToCantonese(each)}`;
+      } else {
+        if (isSpecial) promoLabel = "特價";
+        const multiMatch = unit.match(/\/\s*(\d+|兩)\s*(件|盒|包|罐|支|樽)/);
+        if (multiMatch) {
+          const qty = multiMatch[1] === "兩" ? 2 : parseInt(multiMatch[1], 10);
+          if (qty > 1) {
+            const each = price / qty;
+            promoNote = `平均每${multiMatch[2]} $${each.toFixed(2)}`;
+            avgTextForSpeech = `，平均每${multiMatch[2]}${priceToCantonese(each)}`;
+          }
+        }
+      }
+
+      if (originalPrice && originalPrice > price) {
+        const diff = originalPrice - price;
+        const saveLine = `比原價平 $${diff.toFixed(2)}`;
+        promoNote = promoNote ? `${promoNote}（${saveLine}）` : saveLine;
+        if (!promoLabel) promoLabel = "減價";
+      }
+
+      // Infer clean product name
+      let name = fallbackName;
+      if (!name) {
+        name = text
+          .replace(/原價\s*(?:HK\$|\$)?\s*\d+(?:\.\d{1,2})?/gi, "")
+          .replace(/(?:HK\$|\$)\s*\d+(?:\.\d{1,2})?/gi, "")
+          .replace(/\/\s*[0-9兩三四五]*\s*(?:磅|斤|件|包|盒|罐|支|樽|份|個|克|g|100g|kg)/gi, "")
+          .replace(/特價|買一送一|會員積分\s*\d+|\b\d{8,}\b/g, "")
+          .replace(/\s+/g, " ")
+          .trim() || "價錢牌結果";
+      }
+
+      // Format display price cleanly (show decimals if non-zero)
+      const displayPrice = Number.isInteger(price) ? `$${price}` : `$${price.toFixed(2)}`;
+
+      // Build natural Cantonese readout
+      const speechParts = [];
+      if (name && name !== "價錢牌結果") speechParts.push(name);
+      if (promoLabel === "特價" || promoLabel === "減價") speechParts.push(promoLabel);
+      let mainMoney = priceToCantonese(price);
+      if (unit && !isBogo) {
+        mainMoney += unitToCantonese(unit);
+      }
+      speechParts.push(mainMoney);
+      const spoken = speechParts.join("，") + avgTextForSpeech;
+
+      return {
+        ok: true,
+        name,
+        displayPrice,
+        unit,
+        promoLabel,
+        promoNote,
+        spoken,
+        ignored
+      };
+    }
+
+    // Speech synthesis management
+    function getAvailableVoices() {
+      if (!("speechSynthesis" in window)) return [];
+      return window.speechSynthesis.getVoices() || [];
+    }
+
+    function populateVoices() {
+      const select = document.getElementById("voiceSelect");
+      const hint = document.getElementById("ttsHint");
+      const voices = getAvailableVoices();
+      const zhVoices = voices.filter(v => /zh|yue|hk|tw|cn/i.test(v.lang) || /cantonese|hong kong|粵|廣東/i.test(v.name));
+
+      const prevValue = state.voiceURI;
+      select.innerHTML = `<option value="">自動選擇廣東話 (zh-HK)</option>`;
+
+      zhVoices.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        const isHK = /hk|yue|cantonese|hong kong|粵|廣東/i.test(v.lang + " " + v.name);
+        opt.textContent = `${isHK ? "★ " : ""}${v.name} (${v.lang})`;
+        select.appendChild(opt);
+      });
+
+      if (prevValue && zhVoices.some(v => v.voiceURI === prevValue)) {
+        select.value = prevValue;
+      }
+
+      const hasHK = zhVoices.some(v => /hk|yue|cantonese|hong kong|粵|廣東/i.test(v.lang + " " + v.name));
+      if (!("speechSynthesis" in window)) {
+        hint.textContent = "目前瀏覽器唔支援語音朗讀功能，請改用 Safari 或 Chrome。";
+      } else if (hasHK) {
+        hint.textContent = "已偵測到廣東話 / 香港中文聲線，按「朗讀價錢」即可試聽。";
+      } else if (zhVoices.length > 0) {
+        hint.textContent = "裝置暫時未偵測到香港粵語聲線，系統會自動用中文聲線朗讀測試。";
+      } else {
+        hint.textContent = "如裝置未載入語音清單，請先點一次「朗讀價錢」喚醒系統語音。";
+      }
+    }
+
+    function pickBestVoice() {
+      const voices = getAvailableVoices();
+      if (state.voiceURI) {
+        const chosen = voices.find(v => v.voiceURI === state.voiceURI);
+        if (chosen) return chosen;
+      }
+      return (
+        voices.find(v => /zh[-_]?HK|yue/i.test(v.lang)) ||
+        voices.find(v => /cantonese|hong kong|粵|廣東/i.test(v.name)) ||
+        voices.find(v => /zh[-_]?TW/i.test(v.lang)) ||
+        voices.find(v => /zh/i.test(v.lang)) ||
+        null
+      );
+    }
+
+    function speakCurrent(userTriggered = false) {
+      if (!state.current) return;
+      if (!("speechSynthesis" in window)) {
+        if (userTriggered) showToast("瀏覽器暫唔支援語音朗讀");
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(state.current.spoken);
+        const voice = pickBestVoice();
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang;
+        } else {
+          utter.lang = "zh-HK";
+        }
+        utter.rate = state.rate;
+        const label = document.getElementById("speakBtnLabel");
+        utter.onstart = () => { label.textContent = "朗讀緊..."; };
+        utter.onend = () => { label.textContent = "朗讀價錢"; };
+        utter.onerror = () => { label.textContent = "朗讀價錢"; };
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        if (userTriggered) showToast("無法啟動語音朗讀");
+      }
+    }
+
+    // Render result card
+    function renderResult(parsed, opts = {}) {
+      state.current = parsed;
+      const card = document.getElementById("heroCard");
+      const pill = document.getElementById("statusPill");
+      const promoBadge = document.getElementById("promoBadge");
+      const itemName = document.getElementById("itemName");
+      const priceMain = document.getElementById("priceMain");
+      const priceUnit = document.getElementById("priceUnit");
+      const promoCallout = document.getElementById("promoCallout");
+      const spokenText = document.getElementById("spokenText");
+
+      pill.textContent = parsed.ok ? (opts.lockedMsg || "已鎖定價錢") : "需要重試";
+      promoBadge.textContent = parsed.promoLabel || "";
+      promoBadge.hidden = !parsed.promoLabel;
+      itemName.textContent = parsed.name;
+      priceMain.textContent = parsed.displayPrice;
+      priceUnit.textContent = parsed.unit || "";
+      spokenText.textContent = parsed.spoken;
+
+      if (parsed.promoNote) {
+        promoCallout.textContent = parsed.promoNote;
+        promoCallout.hidden = false;
+      } else {
+        promoCallout.hidden = true;
+      }
+
+      const safetyEl = document.getElementById("safetyBanner");
+      if (parsed.warning) {
+        safetyEl.textContent = parsed.warning;
+        safetyEl.hidden = false;
+      } else {
+        safetyEl.hidden = true;
+      }
+
+      const candRow = document.getElementById("candidateRow");
+      if (parsed.candidates && parsed.candidates.length > 0) {
+        candRow.innerHTML = "";
+        parsed.candidates.forEach(c => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cand-btn";
+          btn.textContent = `改用 $${c.priceText}${c.unit ? " " + c.unit : ""}`;
+          btn.addEventListener("click", () => {
+            const picked = parsePriceTag(`$${c.priceText}${c.unit ? " " + c.unit : ""}`, parsed.name || "價錢牌結果");
+            picked.warning = "你已手動揀選候選價錢，付款前仍建議核對。";
+            renderResult(picked, { flash: true, speak: true, lockedMsg: "已手動揀選" });
+          });
+          candRow.appendChild(btn);
+        });
+        candRow.hidden = false;
+      } else {
+        candRow.hidden = true;
+      }
+
+      const debugEl = document.getElementById("parseDebug");
+      if (parsed.ignored && parsed.ignored.length > 0) {
+        debugEl.textContent = `已自動忽略干擾資訊：${parsed.ignored.join("、")}`;
+      } else {
+        debugEl.innerHTML = `提示：支援 <code>$</code>、<code>HK$</code>、<code>特價</code>、<code>買一送一</code>、<code>/磅</code>、<code>/斤</code>、<code>/2件</code>，並會自動忽略長條碼同克數。`;
+      }
+
+      if (opts.flash) {
+        card.classList.remove("lock-flash");
+        void card.offsetWidth;
+        card.classList.add("lock-flash");
+        playLockFeedback();
+      }
+
+      if (opts.speak || (opts.auto && state.autoSpeak)) {
+        speakCurrent(false);
+      }
+    }
+
+    // Apply theme / size / rate / toggles
+    function applyTheme(themeId) {
+      state.theme = themeId;
+      document.body.setAttribute("data-theme", themeId);
+      const t = THEMES.find(x => x.id === themeId) || THEMES[0];
+      document.getElementById("quickThemeLabel").textContent = t.label;
+      document.querySelectorAll("[data-theme-choice]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.themeChoice === themeId);
+      });
+      savePrefs();
+    }
+
+    function applySize(sizeId) {
+      state.size = sizeId;
+      document.body.setAttribute("data-size", sizeId);
+      document.querySelectorAll("[data-size-choice]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.sizeChoice === sizeId);
+      });
+      savePrefs();
+    }
+
+    function applyRate(rateVal) {
+      state.rate = Number(rateVal);
+      document.querySelectorAll("[data-rate-choice]").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.rateChoice) === state.rate);
+      });
+      savePrefs();
+    }
+
+    function syncToggles() {
+      const autoBtn = document.getElementById("autoSpeakToggle");
+      autoBtn.setAttribute("aria-pressed", String(state.autoSpeak));
+      document.getElementById("autoSpeakBadge").textContent = state.autoSpeak ? "開" : "關";
+
+      const hapBtn = document.getElementById("hapticToggle");
+      hapBtn.setAttribute("aria-pressed", String(state.haptic));
+      document.getElementById("hapticBadge").textContent = state.haptic ? "開" : "關";
+    }
+
+    // Render sample cards
+    function renderSamples() {
+      const grid = document.getElementById("sampleGrid");
+      grid.innerHTML = "";
+      SAMPLES.forEach(s => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sample-card" + (s.id === state.selectedSampleId ? " active" : "");
+        btn.innerHTML = `<span class="sample-card-title">${s.name}</span><span class="sample-card-raw">${s.raw}</span>`;
+        btn.addEventListener("click", () => {
+          state.selectedSampleId = s.id;
+          renderSamples();
+          const parsed = parsePriceTag(s.raw, s.name);
+          renderResult(parsed, { flash: true, auto: true, lockedMsg: "影到價錢牌" });
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // Tabs switching
+    function switchTab(name) {
+      ["samples", "manual", "camera"].forEach(t => {
+        const btn = document.getElementById("tab-" + t);
+        const panel = document.getElementById("panel-" + t);
+        const active = t === name;
+        btn.setAttribute("aria-selected", String(active));
+        panel.hidden = !active;
+      });
+    }
+
+    // Camera & Photo fallback handling
+    function stopLiveCamera() {
+      if (state.mediaStream) {
+        state.mediaStream.getTracks().forEach(t => t.stop());
+        state.mediaStream = null;
+      }
+      state.torchOn = false;
+      document.getElementById("torchBtn").textContent = "補光燈：關";
+      document.getElementById("cameraVideo").hidden = true;
+      document.getElementById("startCamBtn").textContent = "開啟鏡頭";
+    }
+
+    async function toggleCamera() {
+      const video = document.getElementById("cameraVideo");
+      const photo = document.getElementById("capturedPhoto");
+      const guide = document.getElementById("cameraGuide");
+      const placeholder = document.getElementById("cameraPlaceholder");
+      const btn = document.getElementById("startCamBtn");
+      const note = document.getElementById("camNote");
+
+      if (state.mediaStream) {
+        stopLiveCamera();
+        guide.hidden = true;
+        photo.hidden = true;
+        document.getElementById("photoAdjustBar").hidden = true;
+        placeholder.hidden = false;
+        placeholder.textContent = "鏡頭已關閉。你可以按「從相冊揀相」或再開啟鏡頭。";
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        placeholder.textContent = "呢個預覽視窗暫唔支援即時鏡頭串流。請改按上方「從相冊揀相」直接影價錢牌，或者下載檔案用手機 HTTPS 瀏覽器開啟。";
+        showToast("請改用「從相冊揀相」");
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        photo.hidden = true;
+        state.mediaStream = stream;
+        video.srcObject = stream;
+        video.hidden = false;
+        guide.hidden = false;
+        placeholder.hidden = true;
+        btn.textContent = "關閉鏡頭";
+        note.textContent = "將價錢牌放入虛線框後，按「模擬辨識目前畫面」即可測試鎖定震動、提示音與廣東話朗讀。";
+      } catch (err) {
+        const name = err && err.name ? err.name : "";
+        if (name === "NotFoundError") {
+          placeholder.textContent = "裝置未偵測到可用鏡頭。你可以直接按「從相冊揀相」選擇相片，或用「樣本價錢牌」測試。";
+        } else if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+          placeholder.textContent = "預覽視窗或瀏覽器阻擋咗即時鏡頭權限。請改按「從相冊揀相」直接試用，或喺獨立 HTTPS 瀏覽器視窗允許相機權限。";
+        } else {
+          placeholder.textContent = "暫時開唔到即時鏡頭。請改按「從相冊揀相」直接試用，或喺「文字解析」貼上價錢牌文字。";
+        }
+        showToast("即時鏡頭受限，可改用影相上載");
+      }
+    }
+
+    function applyPhotoTransform() {
+      const photo = document.getElementById("capturedPhoto");
+      const slider = document.getElementById("zoomSlider");
+      const label = document.getElementById("zoomLabel");
+      photo.style.transform = `translate(${state.photoPanX}px, ${state.photoPanY}px) scale(${state.photoZoom})`;
+      slider.value = String(state.photoZoom);
+      label.textContent = `縮放：${Math.round(state.photoZoom * 100)}%（可直接拖曳相片對準黃框）`;
+    }
+
+    function resetPhotoTransform() {
+      state.photoZoom = 1;
+      state.photoPanX = 0;
+      state.photoPanY = 0;
+      applyPhotoTransform();
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      stopLiveCamera();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const photo = document.getElementById("capturedPhoto");
+        const guide = document.getElementById("cameraGuide");
+        const placeholder = document.getElementById("cameraPlaceholder");
+        const adjustBar = document.getElementById("photoAdjustBar");
+        const note = document.getElementById("camNote");
+        photo.src = e.target.result;
+        photo.hidden = false;
+        guide.hidden = false;
+        adjustBar.hidden = false;
+        placeholder.hidden = true;
+        resetPhotoTransform();
+        note.textContent = "已載入相片！用滑桿縮小/放大同拖曳相片，將價錢對準黃框後按「辨識黃框內價錢（OCR）」。";
+        showToast("已載入相片");
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function captureGuideToCanvas(useGrayscale = true) {
+      const photo = document.getElementById("capturedPhoto");
+      const video = document.getElementById("cameraVideo");
+      const guide = document.getElementById("cameraGuide");
+      const guideRect = guide.getBoundingClientRect();
+
+      let sourceEl = null;
+      let natW = 0;
+      let natH = 0;
+
+      if (!photo.hidden && photo.naturalWidth > 0) {
+        sourceEl = photo;
+        natW = photo.naturalWidth;
+        natH = photo.naturalHeight;
+      } else if (!video.hidden && video.videoWidth > 0) {
+        sourceEl = video;
+        natW = video.videoWidth;
+        natH = video.videoHeight;
+      } else {
+        return null;
+      }
+
+      const srcRect = sourceEl.getBoundingClientRect();
+      let drawnLeft = srcRect.left;
+      let drawnTop = srcRect.top;
+      let drawnW = srcRect.width;
+      let drawnH = srcRect.height;
+
+      if (sourceEl === photo) {
+        const natRatio = natW / natH;
+        const boxRatio = srcRect.width / srcRect.height;
+        if (natRatio > boxRatio) {
+          drawnW = srcRect.width;
+          drawnH = srcRect.width / natRatio;
+          drawnTop = srcRect.top + (srcRect.height - drawnH) / 2;
+        } else {
+          drawnH = srcRect.height;
+          drawnW = srcRect.height * natRatio;
+          drawnLeft = srcRect.left + (srcRect.width - drawnW) / 2;
+        }
+      }
+
+      const scaleX = natW / drawnW;
+      const scaleY = natH / drawnH;
+      const sx = Math.max(0, (guideRect.left - drawnLeft) * scaleX);
+      const sy = Math.max(0, (guideRect.top - drawnTop) * scaleY);
+      const sw = Math.max(10, Math.min(natW - sx, guideRect.width * scaleX));
+      const sh = Math.max(10, Math.min(natH - sy, guideRect.height * scaleY));
+
+      const outW = Math.min(1200, Math.max(480, Math.round(sw)));
+      const outH = Math.round(outW * (sh / sw));
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, outW, outH);
+
+      // Soft grayscale contrast stretch only for offline Tesseract OCR
+      if (useGrayscale) try {
+        const imgData = ctx.getImageData(0, 0, outW, outH);
+        const d = imgData.data;
+        let minG = 255;
+        let maxG = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (g < minG) minG = g;
+          if (g > maxG) maxG = g;
+        }
+        const span = Math.max(40, maxG - minG);
+        for (let i = 0; i < d.length; i += 4) {
+          const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const norm = Math.max(0, Math.min(255, ((g - minG) / span) * 255));
+          const boosted = norm < 110 ? norm * 0.72 : (norm > 165 ? Math.min(255, norm * 1.12 + 12) : norm);
+          d[i] = d[i + 1] = d[i + 2] = boosted;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } catch (_) {}
+
+      const prevWrap = document.getElementById("ocrPreviewWrap");
+      const prevCanvas = document.getElementById("ocrPreviewCanvas");
+      prevCanvas.width = outW;
+      prevCanvas.height = outH;
+      prevCanvas.getContext("2d").drawImage(canvas, 0, 0);
+      prevWrap.hidden = false;
+
+      return canvas;
+    }
+
+    function extractPriceCandidatesFromWords(words) {
+      if (!Array.isArray(words) || words.length === 0) return [];
+
+      const cleanWords = words
+        .map(w => {
+          const raw = (w.text || "").trim();
+          const b = w.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 };
+          return {
+            raw,
+            conf: Number(w.confidence || 0),
+            x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1,
+            h: Math.max(1, b.y1 - b.y0),
+            yc: (b.y0 + b.y1) / 2
+          };
+        })
+        .filter(w => w.raw.length > 0 && w.conf >= 30);
+
+      const stitched = [];
+      const sorted = [...cleanWords].sort((a, b) => a.x0 - b.x0);
+      const used = new Set();
+
+      for (let i = 0; i < sorted.length; i++) {
+        if (used.has(i)) continue;
+        let cur = { ...sorted[i] };
+        used.add(i);
+        for (let j = i + 1; j < sorted.length; j++) {
+          if (used.has(j)) continue;
+          const nxt = sorted[j];
+          const gap = nxt.x0 - cur.x1;
+          const sameLine = Math.abs(nxt.yc - cur.yc) < Math.max(cur.h, nxt.h) * 0.55;
+          if (sameLine && gap >= -6 && gap < Math.max(cur.h, nxt.h) * 0.9) {
+            if (/^\d{1,3}$/.test(cur.raw) && /^\.\d{1,2}$/.test(nxt.raw)) {
+              cur.raw = cur.raw + nxt.raw;
+              cur.x1 = nxt.x1;
+              cur.h = Math.max(cur.h, nxt.h);
+              cur.conf = (cur.conf + nxt.conf) / 2;
+              used.add(j);
+            } else if (/^\d{1,3}\.$/.test(cur.raw) && /^\d{1,2}$/.test(nxt.raw)) {
+              cur.raw = cur.raw + nxt.raw;
+              cur.x1 = nxt.x1;
+              cur.h = Math.max(cur.h, nxt.h);
+              cur.conf = (cur.conf + nxt.conf) / 2;
+              used.add(j);
+            } else if (/^\$$/.test(cur.raw) && /^\d+(?:\.\d{1,2})?$/.test(nxt.raw)) {
+              cur.raw = cur.raw + nxt.raw;
+              cur.x1 = nxt.x1;
+              cur.h = Math.max(cur.h, nxt.h);
+              cur.conf = (cur.conf + nxt.conf) / 2;
+              used.add(j);
+            }
+          }
+        }
+        stitched.push(cur);
+      }
+
+      const candidates = [];
+      stitched.forEach(w => {
+        if (/\d{5,}/.test(w.raw)) return;
+        const m = w.raw.match(/^(?:HK\$|\$)?(\d{1,4}(?:\.\d{1,2})?)(?:\/(\d{1,2}))?$/i);
+        if (!m) return;
+        const num = parseFloat(m[1]);
+        if (!Number.isFinite(num) || num <= 0) return;
+        const hasDollar = /\$/.test(w.raw);
+        const hasDecimal = /\.\d{1,2}/.test(m[1]);
+        const unit = m[2] ? `/ ${m[2]}件` : "";
+
+        let score = w.h * (0.55 + (w.conf / 100) * 0.45);
+        if (hasDecimal) score *= 1.35;
+        if (hasDollar) score *= 1.35;
+        if (!hasDollar && !hasDecimal && num < 10) score *= 0.45;
+
+        candidates.push({
+          price: num,
+          priceText: hasDecimal ? num.toFixed(num % 1 === 0 ? 0 : (m[1].split(".")[1].length === 1 ? 1 : 2)) : String(Math.round(num)),
+          unit,
+          height: Math.round(w.h),
+          conf: Math.round(w.conf),
+          hasDollar,
+          hasDecimal,
+          score
+        });
+      });
+
+      const bestMap = new Map();
+      candidates.forEach(c => {
+        const key = c.price.toFixed(2) + c.unit;
+        if (!bestMap.has(key) || c.score > bestMap.get(key).score) {
+          bestMap.set(key, c);
+        }
+      });
+
+      return Array.from(bestMap.values()).sort((a, b) => b.score - a.score);
+    }
+
+    async function runRealOcr() {
+      if (state.ocrBusy) return;
+      const note = document.getElementById("camNote");
+      const btn = document.getElementById("realOcrBtn");
+      const cropCanvas = captureGuideToCanvas();
+      if (!cropCanvas) {
+        showToast("請先上載相片或開啟鏡頭");
+        note.textContent = "未有相片或鏡頭畫面。請先按「從相冊揀相」或「即時影相」。";
+        return;
+      }
+
+      if (typeof window.Tesseract === "undefined") {
+        note.textContent = "目前未能載入文字辨識引擎（可能冇網絡）。你可以暫時用「文字解析」手動輸入，或用「模擬辨識目前畫面」。";
+        showToast("暫未能連線載入 OCR");
+        return;
+      }
+
+      state.ocrBusy = true;
+      btn.disabled = true;
+      btn.textContent = "辨識中，請稍候...";
+      note.textContent = "正在分析黃框內最大字嘅價錢數字...";
+
+      try {
+        const lang = document.getElementById("ocrLangSelect").value || "eng";
+        const result = await window.Tesseract.recognize(cropCanvas, lang, {
+          logger: (m) => {
+            if (m && m.status === "recognizing text" && typeof m.progress === "number") {
+              btn.textContent = `辨識中 ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+        const data = result && result.data ? result.data : {};
+        const rawText = (data.text || "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+        const ranked = extractPriceCandidatesFromWords(data.words || []);
+
+        if (ranked.length === 0) {
+          renderResult({
+            ok: false,
+            name: "未能安全確認價錢",
+            displayPrice: "?",
+            unit: "",
+            promoLabel: "請重試",
+            promoNote: "未搵到清晰大字價錢，切勿單憑估計付款。",
+            warning: "⚠️ 黃框內未能可靠讀出價錢，請放大只對準大字數字（避開原價與條碼）再試。",
+            spoken: "未能確定價錢，請將價錢數字放大對準黃框再試，或請店員確認",
+            ignored: []
+          }, { flash: false, speak: true, lockedMsg: "信心不足" });
+          note.textContent = rawText ? `OCR 讀到但未確認價錢：「${rawText}」` : "黃框內睇唔到清晰數字，請拉近放大。";
+          showToast("信心不足，請放大重試");
+          return;
+        }
+
+        const top = ranked[0];
+        const isSuspicious =
+          top.conf < 68 ||
+          (!top.hasDollar && !top.hasDecimal && top.price < 5) ||
+          (ranked.length > 1 && ranked[1].score > top.score * 0.78);
+
+        document.getElementById("manualInput").value = rawText;
+
+        const parsed = parsePriceTag(`$${top.priceText}${top.unit ? " " + top.unit : ""}`, "價錢牌辨識結果");
+        parsed.candidates = ranked.slice(0, 3);
+
+        if (isSuspicious) {
+          parsed.warning = `⚠️ 低信心辨識（約 ${top.conf}%），可能有原價/雜訊干擾，付款前請核對！如不對請按下方候選價錢：`;
+          parsed.spoken = `唔夠肯定，似係${priceToCantonese(top.price)}，請再對準大字或者搵店員確認`;
+          renderResult(parsed, { flash: false, speak: true, lockedMsg: `需核對 (${top.conf}%)` });
+          showToast("低信心結果，請核對");
+        } else {
+          parsed.warning = `✅ 字高排序鎖定（信心 ${top.conf}%）：此為網頁 OCR 輔助，付款前仍建議核對。`;
+          renderResult(parsed, { flash: true, speak: true, lockedMsg: `OCR 辨識 (${top.conf}%)` });
+          showToast("辨識完成：$" + top.priceText);
+        }
+
+        note.textContent = `最大字候選：${ranked.slice(0, 3).map(c => `$${c.priceText}(高${c.height}px/${c.conf}%)`).join("、")}｜原始：「${rawText.slice(0, 80)}」`;
+      } catch (err) {
+        note.textContent = "辨識過程出錯，請確認網絡正常，或者放大只包含大字數字再試。";
+        showToast("辨識失敗，請重試");
+      } finally {
+        state.ocrBusy = false;
+        btn.disabled = false;
+        btn.textContent = "辨識黃框內價錢（OCR）";
+      }
+    }
+
+    const AI_PROVIDERS = {
+      zai: {
+        label: "Z.AI 智譜國際版",
+        placeholder: "貼上 Z.AI API Key（z.ai/manage-apikey）",
+        models: [
+          { id: "glm-5.3-flash", text: "glm-5.3-flash（最新原生視覺・預設）" },
+          { id: "glm-4.6v-flash", text: "glm-4.6v-flash（舊版免費視覺）" }
+        ]
+      },
+      vertex: {
+        label: "Vertex AI Express Mode",
+        placeholder: "貼上 Vertex AI Express Mode API Key",
+        models: [
+          { id: "gemini-2.5-flash", text: "gemini-2.5-flash（香港適用）" },
+          { id: "gemini-3.8-flash", text: "gemini-3.8-flash" },
+          { id: "gemini-3.5-flash-lite", text: "gemini-3.5-flash-lite" }
+        ]
+      },
+      gemini: {
+        label: "Google AI Studio",
+        placeholder: "貼上 Google AI Studio API Key (AIza...)",
+        models: [
+          { id: "gemini-3.5-flash-lite", text: "gemini-3.5-flash-lite（免費・極快）" },
+          { id: "gemini-3.8-flash", text: "gemini-3.8-flash（較準確）" },
+          { id: "gemini-flash-latest", text: "gemini-flash-latest" }
+        ]
+      }
+    };
+
+    function syncApiKeyUI() {
+      const pSel = document.getElementById("aiProviderSelect");
+      const mSel = document.getElementById("geminiModelSelect");
+      const input = document.getElementById("geminiKeyInput");
+      const status = document.getElementById("apiKeyStatus");
+      const mainBtn = document.getElementById("geminiOcrBtn");
+
+      const cfg = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.zai;
+      pSel.value = state.aiProvider;
+      input.placeholder = cfg.placeholder;
+      input.value = state.geminiKey;
+
+      // Populate models for selected provider
+      mSel.innerHTML = "";
+      cfg.models.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = m.text;
+        mSel.appendChild(opt);
+      });
+      if (!cfg.models.some(m => m.id === state.geminiModel)) {
+        state.geminiModel = cfg.models[0].id;
+      }
+      mSel.value = state.geminiModel;
+
+      mainBtn.textContent = `用 AI 辨識價錢牌（${cfg.label}）`;
+      if (state.geminiKey) {
+        const tail = state.geminiKey.length >= 4 ? state.geminiKey.slice(-4) : "****";
+        status.textContent = `已儲存本機 Key（尾數 ...${tail}）｜目前使用 ${cfg.label} (${state.geminiModel})`;
+      } else {
+        status.textContent = `尚未設定 API Key。請貼上 ${cfg.label} API Key 並按「儲存」。`;
+      }
+    }
+
+    function extractJsonObject(rawText) {
+      let t = (rawText || "")
+        .replace(/<think>[\s\S]*?<\/think>/gi, "")
+        .replace(/```(?:json)?/gi, "")
+        .replace(/```/g, "")
+        .trim();
+      const firstBrace = t.indexOf("{");
+      const lastBrace = t.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        t = t.slice(firstBrace, lastBrace + 1);
+      }
+      return JSON.parse(t);
+    }
+
+    async function runGeminiVision() {
+      if (state.ocrBusy) return;
+      const note = document.getElementById("camNote");
+      const btn = document.getElementById("geminiOcrBtn");
+      const cfg = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.zai;
+
+      if (!state.geminiKey) {
+        showToast("請先喺下方設定輸入 API Key");
+        note.textContent = `請先拉落「AI 視覺辨識 API 設定」貼上 ${cfg.label} API Key 並按「儲存」。`;
+        document.getElementById("geminiKeyInput").focus();
+        return;
+      }
+
+      // Send full-color cropped image so AI distinguishes red特價 / yellow box / strikethrough!
+      const cropCanvas = captureGuideToCanvas(false);
+      if (!cropCanvas) {
+        showToast("請先上載相片或開啟鏡頭");
+        note.textContent = "未有相片或鏡頭畫面。請先按「從相冊揀相」或「即時影相」。";
+        return;
+      }
+
+      state.ocrBusy = true;
+      btn.disabled = true;
+      btn.textContent = "AI 辨識緊，請稍候...";
+      const inlineStatus = document.getElementById("aiInlineStatus");
+      inlineStatus.hidden = false;
+      inlineStatus.style.borderColor = "var(--border-soft)";
+      inlineStatus.textContent = `正在傳送黃框圖片至 ${cfg.label} (${state.geminiModel})...`;
+      note.textContent = inlineStatus.textContent;
+
+      try {
+        const dataUrl = cropCanvas.toDataURL("image/jpeg", 0.88);
+        const base64Data = dataUrl.split(",")[1];
+
+        const prompt = [
+          "你係專門幫弱視人士讀香港超市同街市價錢牌嘅視覺助手。",
+          "請仔細睇圖中嘅價錢牌，嚴格區分「有效付款價（通常最大字、黃底、特價）」同「被劃線刪除嘅標準價/原價」、條碼、商品容量（如 410 ML / 500g）同編碼。",
+          "只回傳純 JSON（唔好加任何解釋文字），格式如下：",
+          "{",
+          '  "product_name": "商品名稱，睇唔到就留空字串",',
+          '  "active_price": 9.9,',
+          '  "unit": "磅/斤/件/3件/包/盒/樽，冇特別標明就留空字串",',
+          '  "original_price": null,',
+          '  "promo_label": "特價/買一送一/兩件優惠，冇就留空字串",',
+          '  "confidence": "high 或 medium 或 low",',
+          '  "cantonese_summary": "自然香港廣東話讀法，例如：紅茶花伝蘋果茶，特價，九蚊九毫",',
+          '  "warning": "如有反光、字體被遮擋或睇唔清就簡短提醒，清楚無誤就留空字串"',
+          "}",
+          "如果完全睇唔清或搵唔到有效價錢，請將 active_price 設為 null，confidence 設為 low。"
+        ].join("\n");
+
+        let textOut = "";
+
+        if (state.aiProvider === "zai") {
+          const resp = await fetch("https://api.z.ai/api/paas/v4/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${state.geminiKey}`
+            },
+            body: JSON.stringify({
+              model: state.geminiModel,
+              temperature: 0.1,
+              max_tokens: 1500,
+              messages: [{
+                role: "user",
+                content: [
+                  { type: "text", text: prompt },
+                  { type: "image_url", image_url: { url: dataUrl } }
+                ]
+              }]
+            })
+          });
+
+          if (!resp.ok) {
+            let detail = "";
+            try {
+              const errJson = await resp.json();
+              detail = errJson?.error?.message || errJson?.msg || JSON.stringify(errJson).slice(0, 160);
+            } catch (_) {}
+            let errMsg = `Z.AI 錯誤 (${resp.status})`;
+            if (resp.status === 401 || resp.status === 403) errMsg = "Z.AI API Key 無效或未授權，請確認係國際版 z.ai 嘅 Key。";
+            if (resp.status === 429) errMsg = "請求太密或達到並發上限，請等 2–3 秒再試。";
+            if (resp.status === 400) errMsg = "請求格式或模型名稱有誤，請檢查模型設定。";
+            if (detail) errMsg += `｜詳細：${detail}`;
+            throw new Error(errMsg);
+          }
+
+          const json = await resp.json();
+          const choiceMsg = json?.choices?.[0]?.message;
+          const msgContent = choiceMsg?.content;
+          if (typeof msgContent === "string") {
+            textOut = msgContent;
+          } else if (Array.isArray(msgContent)) {
+            textOut = msgContent.map(p => (p && p.text) ? p.text : "").join("");
+          }
+          if (!textOut && choiceMsg?.reasoning_content) {
+            textOut = choiceMsg.reasoning_content;
+          }
+        } else {
+          const endpoint = state.aiProvider === "vertex"
+            ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(state.geminiModel)}:generateContent`
+            : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.geminiModel)}:generateContent`;
+
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": state.geminiKey
+            },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: "image/jpeg", data: base64Data } }
+                ]
+              }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.1
+              }
+            })
+          });
+
+          if (!resp.ok) {
+            let errMsg = `API 錯誤 (${resp.status})`;
+            if (resp.status === 400) errMsg = "請求被拒（如用 AI Studio，可能係香港地區限制）。建議改用 Z.AI。";
+            if (resp.status === 401 || resp.status === 403) errMsg = "API Key 無效或未授權，請檢查有冇貼錯。";
+            if (resp.status === 429) errMsg = "免費額度暫時用盡，請等一陣再試。";
+            if (resp.status === 503) errMsg = "模型暫時繁忙，請切換其他模型再試。";
+            throw new Error(errMsg);
+          }
+
+          const json = await resp.json();
+          textOut = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        }
+
+        const ai = extractJsonObject(textOut);
+
+        if (ai.active_price === null || ai.active_price === "" || !Number.isFinite(Number(ai.active_price))) {
+          renderResult({
+            ok: false,
+            name: ai.product_name || "未能確認價錢",
+            displayPrice: "?",
+            unit: "",
+            promoLabel: "請重試",
+            promoNote: "",
+            warning: "⚠️ " + (ai.warning || "AI 未能確定有效付款價，請調整角度避開反光再試。"),
+            spoken: "未能確定價錢，請再影清楚少少，或者搵店員確認",
+            ignored: []
+          }, { flash: false, speak: true, lockedMsg: "AI 信心不足" });
+          note.textContent = ai.warning || "未搵到清晰有效價錢，請重拍或放大對準。";
+          showToast("未能確認價錢，請重試");
+          return;
+        }
+
+        const price = Number(ai.active_price);
+        const displayPrice = Number.isInteger(price) ? `$${price}` : `$${(Math.round(price * 100) % 10 === 0) ? price.toFixed(1) : price.toFixed(2)}`;
+        const unit = ai.unit ? `/ ${String(ai.unit).replace(/^\/\s*/, "")}` : "";
+        let promoNote = "";
+
+        if (ai.promo_label === "買一送一") {
+          promoNote = `平均每件 $${(price / 2).toFixed(2)}`;
+        } else {
+          const multiMatch = unit.match(/\/\s*(\d+|兩)\s*(件|盒|包|罐|支|樽)/);
+          if (multiMatch) {
+            const qty = multiMatch[1] === "兩" ? 2 : parseInt(multiMatch[1], 10);
+            if (qty > 1) promoNote = `平均每${multiMatch[2]} $${(price / qty).toFixed(2)}`;
+          }
+        }
+        if (ai.original_price && Number(ai.original_price) > price) {
+          const diff = Number(ai.original_price) - price;
+          const saveLine = `比原價 $${Number(ai.original_price)} 平 $${diff.toFixed(2)}`;
+          promoNote = promoNote ? `${promoNote}（${saveLine}）` : saveLine;
+        }
+
+        const conf = String(ai.confidence || "medium").toLowerCase();
+        const warning = conf === "high"
+          ? (ai.warning ? `⚠️ ${ai.warning}` : `✅ ${cfg.label} 高信心辨識（付款前仍建議核對收據）`)
+          : `⚠️ ${cfg.label} 信心為「${conf}」：${ai.warning || "可能有反光或遮擋，付款前請核對！"}`;
+
+        renderResult({
+          ok: true,
+          name: ai.product_name || "價錢牌辨識結果",
+          displayPrice,
+          unit,
+          promoLabel: ai.promo_label || "",
+          promoNote,
+          warning,
+          spoken: ai.cantonese_summary || `${ai.product_name ? ai.product_name + "，" : ""}${priceToCantonese(price)}${unit ? unitToCantonese(unit) : ""}`,
+          ignored: ai.original_price ? [`原價 $${ai.original_price}`] : []
+        }, {
+          flash: conf === "high",
+          speak: true,
+          lockedMsg: conf === "high" ? "AI 已辨識" : "AI 結果請核對"
+        });
+
+        note.textContent = `${cfg.label} (${state.geminiModel}) 已辨識：${ai.product_name || ""} ${displayPrice} ${unit}`;
+        inlineStatus.style.borderColor = "var(--ok)";
+        inlineStatus.textContent = `✅ ${note.textContent}`;
+        showToast("AI 辨識完成：" + displayPrice);
+      } catch (err) {
+        const msg = "辨識失敗：" + (err && err.message ? err.message : "請檢查網絡、API Key 同跨域設定");
+        note.textContent = msg;
+        inlineStatus.style.borderColor = "#ff5252";
+        inlineStatus.textContent = "❌ " + msg;
+        showToast("AI 辨識失敗，請睇按鈕下面紅框");
+      } finally {
+        state.ocrBusy = false;
+        btn.disabled = false;
+        btn.textContent = `用 AI 辨識價錢牌（${cfg.label}）`;
+      }
+    }
+
+    async function toggleTorch() {
+      const torchBtn = document.getElementById("torchBtn");
+      if (!state.mediaStream) {
+        showToast("請先開啟鏡頭");
+        return;
+      }
+      const track = state.mediaStream.getVideoTracks()[0];
+      if (!track || !track.getCapabilities) {
+        showToast("呢部裝置唔支援網頁補光燈");
+        return;
+      }
+      const caps = track.getCapabilities();
+      if (!caps.torch) {
+        showToast("此鏡頭暫唔支援補光燈開關");
+        return;
+      }
+      try {
+        state.torchOn = !state.torchOn;
+        await track.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+        torchBtn.textContent = state.torchOn ? "補光燈：開" : "補光燈：關";
+      } catch (_) {
+        state.torchOn = false;
+        torchBtn.textContent = "補光燈：關";
+        showToast("補光燈切換失敗");
+      }
+    }
+
+    // Event bindings
+    document.getElementById("quickThemeBtn").addEventListener("click", () => {
+      const idx = THEMES.findIndex(t => t.id === state.theme);
+      const next = THEMES[(idx + 1) % THEMES.length];
+      applyTheme(next.id);
+      showToast("已切換：" + next.label);
+    });
+
+    document.getElementById("speakBtn").addEventListener("click", () => speakCurrent(true));
+
+    document.getElementById("scanFeedbackBtn").addEventListener("click", () => {
+      const nextIdx = (SAMPLES.findIndex(s => s.id === state.selectedSampleId) + 1) % SAMPLES.length;
+      const sample = SAMPLES[nextIdx];
+      state.selectedSampleId = sample.id;
+      renderSamples();
+      const parsed = parsePriceTag(sample.raw, sample.name);
+      renderResult(parsed, { flash: true, speak: state.autoSpeak, lockedMsg: "影到喇！已鎖定" });
+      showToast("模擬掃描鎖定：" + parsed.displayPrice);
+    });
+
+    ["samples", "manual", "camera"].forEach(name => {
+      document.getElementById("tab-" + name).addEventListener("click", () => switchTab(name));
+    });
+
+    document.getElementById("parseManualBtn").addEventListener("click", () => {
+      const raw = document.getElementById("manualInput").value.trim();
+      const parsed = parsePriceTag(raw);
+      renderResult(parsed, { flash: parsed.ok, auto: parsed.ok, lockedMsg: "解析完成" });
+      if (parsed.ok) showToast("已解析：" + parsed.displayPrice);
+    });
+
+    document.getElementById("clearManualBtn").addEventListener("click", () => {
+      document.getElementById("manualInput").value = "";
+      document.getElementById("manualInput").focus();
+    });
+
+    document.getElementById("albumPhotoBtn").addEventListener("click", () => {
+      document.getElementById("albumFileInput").click();
+    });
+    document.getElementById("albumFileInput").addEventListener("change", handlePhotoUpload);
+    document.getElementById("takePhotoBtn").addEventListener("click", () => {
+      document.getElementById("cameraFileInput").click();
+    });
+    document.getElementById("cameraFileInput").addEventListener("change", handlePhotoUpload);
+    document.getElementById("startCamBtn").addEventListener("click", toggleCamera);
+    document.getElementById("torchBtn").addEventListener("click", toggleTorch);
+    document.getElementById("geminiOcrBtn").addEventListener("click", runGeminiVision);
+    document.getElementById("realOcrBtn").addEventListener("click", runRealOcr);
+    document.getElementById("toggleKeyVisBtn").addEventListener("click", () => {
+      const input = document.getElementById("geminiKeyInput");
+      const btn = document.getElementById("toggleKeyVisBtn");
+      const isPwd = input.type === "password";
+      input.type = isPwd ? "text" : "password";
+      btn.textContent = isPwd ? "隱藏" : "顯示";
+    });
+    document.getElementById("aiProviderSelect").addEventListener("change", (e) => {
+      state.aiProvider = e.target.value;
+      try { localStorage.setItem("priceReaderAiProvider", state.aiProvider); } catch (_) {}
+      const cfg = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.zai;
+      state.geminiModel = cfg.models[0].id;
+      try { localStorage.setItem("priceReaderAiModel", state.geminiModel); } catch (_) {}
+      syncApiKeyUI();
+      showToast("已切換平台：" + cfg.label);
+    });
+    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+      const val = document.getElementById("geminiKeyInput").value.trim();
+      state.geminiKey = val;
+      try { localStorage.setItem("priceReaderAiKey", val); } catch (_) {}
+      syncApiKeyUI();
+      showToast(val ? "已儲存 API Key 於本機" : "已清空 API Key");
+    });
+    document.getElementById("clearKeyBtn").addEventListener("click", () => {
+      state.geminiKey = "";
+      try {
+        localStorage.removeItem("priceReaderAiKey");
+        localStorage.removeItem("geminiPriceReaderKey");
+      } catch (_) {}
+      syncApiKeyUI();
+      showToast("已清除本機 API Key");
+    });
+    document.getElementById("geminiModelSelect").addEventListener("change", (e) => {
+      state.geminiModel = e.target.value;
+      try { localStorage.setItem("priceReaderAiModel", state.geminiModel); } catch (_) {}
+      showToast("已切換模型：" + state.geminiModel);
+    });
+    document.getElementById("zoomSlider").addEventListener("input", (e) => {
+      state.photoZoom = Number(e.target.value);
+      applyPhotoTransform();
+    });
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      state.photoZoom = Math.min(2.5, Math.round((state.photoZoom + 0.15) * 100) / 100);
+      applyPhotoTransform();
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      state.photoZoom = Math.max(0.4, Math.round((state.photoZoom - 0.15) * 100) / 100);
+      applyPhotoTransform();
+    });
+    document.getElementById("resetPhotoBtn").addEventListener("click", resetPhotoTransform);
+
+    const photoEl = document.getElementById("capturedPhoto");
+    photoEl.addEventListener("pointerdown", (e) => {
+      state.isDragging = true;
+      state.dragStartX = e.clientX;
+      state.dragStartY = e.clientY;
+      state.panOriginX = state.photoPanX;
+      state.panOriginY = state.photoPanY;
+      photoEl.setPointerCapture(e.pointerId);
+    });
+    photoEl.addEventListener("pointermove", (e) => {
+      if (!state.isDragging) return;
+      state.photoPanX = state.panOriginX + (e.clientX - state.dragStartX);
+      state.photoPanY = state.panOriginY + (e.clientY - state.dragStartY);
+      applyPhotoTransform();
+    });
+    photoEl.addEventListener("pointerup", () => { state.isDragging = false; });
+    photoEl.addEventListener("pointercancel", () => { state.isDragging = false; });
+    document.getElementById("simCaptureBtn").addEventListener("click", () => {
+      const sample = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+      state.selectedSampleId = sample.id;
+      renderSamples();
+      const parsed = parsePriceTag(sample.raw, sample.name);
+      renderResult(parsed, { flash: true, speak: true, lockedMsg: "已從鏡頭鎖定（模擬）" });
+      showToast("模擬辨識成功：" + parsed.displayPrice);
+    });
+
+    document.querySelectorAll("[data-theme-choice]").forEach(btn => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice));
+    });
+
+    document.querySelectorAll("[data-size-choice]").forEach(btn => {
+      btn.addEventListener("click", () => applySize(btn.dataset.sizeChoice));
+    });
+
+    document.querySelectorAll("[data-rate-choice]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyRate(btn.dataset.rateChoice);
+        speakCurrent(true);
+      });
+    });
+
+    document.getElementById("voiceSelect").addEventListener("change", (e) => {
+      state.voiceURI = e.target.value;
+      speakCurrent(true);
+    });
+
+    document.getElementById("autoSpeakToggle").addEventListener("click", () => {
+      state.autoSpeak = !state.autoSpeak;
+      syncToggles();
+    syncApiKeyUI();
+      savePrefs();
+    });
+
+    document.getElementById("hapticToggle").addEventListener("click", () => {
+      state.haptic = !state.haptic;
+      syncToggles();
+      savePrefs();
+      if (state.haptic) playLockFeedback();
+    });
+
+    // Desktop keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        speakCurrent(true);
+      } else if (e.key === "t" || e.key === "T") {
+        const idx = THEMES.findIndex(t => t.id === state.theme);
+        const next = THEMES[(idx + 1) % THEMES.length];
+        applyTheme(next.id);
+        showToast("已切換：" + next.label);
+      } else if (e.key === "s" || e.key === "S") {
+        const idx = SIZES.indexOf(state.size);
+        const next = SIZES[(idx + 1) % SIZES.length];
+        applySize(next);
+        showToast("已切換字體大小");
+      }
+    });
+
+    // Initialize
+    applyTheme(state.theme);
+    applySize(state.size);
+    applyRate(state.rate);
+    syncToggles();
+    renderSamples();
+    renderResult(parsePriceTag(SAMPLES[0].raw, SAMPLES[0].name), { flash: false, auto: false });
+
+    populateVoices();
+    if ("speechSynthesis" in window && "onvoiceschanged" in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+  </script>
+</body>
+</html>
